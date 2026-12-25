@@ -178,9 +178,9 @@ button:disabled {
   color: var(--on-absent);
 }
 
-/* 4 x 220ms delay + 500ms flip: keep in step with REVEAL_MS in useWordle.ts */
+/* 4 x 160ms delay + 460ms flip: keep in step with REVEAL_MS in useWordle.ts */
 .tile.flip {
-  animation: flip 500ms ease-in-out calc(var(--i) * 220ms) both;
+  animation: flip 460ms ease-in-out calc(var(--i) * 160ms) both;
 }
 
 .tile.hop {

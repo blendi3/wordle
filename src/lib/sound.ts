@@ -94,7 +94,7 @@ export const sounds = {
     ]),
   /** One note per tile, timed to when each tile shows its color. */
   reveal: (marks: Mark[]) =>
-    play(marks.map((mark, i) => ({ pitch: MARK_PITCH[mark], at: 0.25 + i * 0.22, volume: 0.4 }))),
+    play(marks.map((mark, i) => ({ pitch: MARK_PITCH[mark], at: 0.23 + i * 0.16, volume: 0.4 }))),
   win: (delay: number) =>
     play(
       [523.25, 659.25, 783.99, 1046.5].map((pitch, i) => ({
