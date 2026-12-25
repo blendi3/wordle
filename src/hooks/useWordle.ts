@@ -15,7 +15,7 @@ import { sounds, vibrate } from '../lib/sound'
 import type { Game, Settings, Stats } from '../lib/storage'
 
 /** How long the row takes to flip. Matches the tile timings in index.css. */
-const REVEAL_MS = 1000
+const REVEAL_MS = 1400
 const MESSAGE_MS = 2000
 const SKIP_CONFIRM_MS = 3000
 

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { markGuess, MAX_GUESSES, WORD_LENGTH } from '../lib/game'
 
@@ -17,6 +18,8 @@ const COLUMNS = Array.from({ length: WORD_LENGTH }, (_, i) => i)
 
 export function Board(props: Props) {
   const { answer, guesses, current, hints, playing, revealing, won, shaking, onShakeEnd } = props
+  // Guesses that were already here when the board opened don't flip again.
+  const [settled] = useState(guesses.length)
 
   return (
     <div className="board-area">
@@ -27,7 +30,9 @@ export function Board(props: Props) {
 
           if (guess) {
             const marks = markGuess(guess, answer)
-            const motion = isLatest && revealing ? 'flip' : isLatest && won ? 'hop' : ''
+            const hops = isLatest && won && !revealing
+            // A row keeps flipping to the end, even if the next guess is already in.
+            const motion = hops ? 'hop' : row >= settled ? 'flip' : ''
             return (
               <div key={row} className="board-row">
                 {COLUMNS.map((i) => (

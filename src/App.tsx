@@ -93,9 +93,9 @@ export default function App() {
           {game.message && <span>{game.message}</span>}
         </div>
 
-        {/* The key gives each level its own board, so nothing animates on a switch. */}
+        {/* The key gives every word its own board, so old guesses don't animate again. */}
         <Board
-          key={game.difficulty}
+          key={`${game.difficulty}-${game.answer}`}
           answer={game.answer}
           guesses={game.guesses}
           current={game.current}
