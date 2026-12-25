@@ -5,12 +5,15 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Shown in Settings, to tell which version a phone is running.
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     tailwindcss(),
     // Makes the built game installable and playable offline.
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // Done in main.tsx
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png}', '**/nunito-latin-wght*.woff2'] },
       manifest: {
         name: 'Wordle',

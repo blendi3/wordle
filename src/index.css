@@ -267,7 +267,6 @@ button:disabled {
 }
 
 .key[data-pressed] {
-  filter: brightness(1.25);
   transform: scale(0.94);
 }
 
@@ -460,6 +459,15 @@ button:disabled {
 
 .switch:checked::after {
   transform: translateX(1.25rem);
+}
+
+/* ---------- Phone held upright ---------- */
+
+/* Phones hesitate on touches right at the bottom edge, in case it's a swipe. */
+@media (pointer: coarse) and (orientation: portrait) and (min-height: 660px) {
+  .play-area {
+    padding-bottom: 1.75rem;
+  }
 }
 
 /* ---------- Phone held sideways ---------- */

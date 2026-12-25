@@ -32,7 +32,9 @@ function addResult(stats: Stats, won: boolean, guessCount: number): Stats {
 export function useWordle() {
   const [save, setSave] = useState(loadSave)
   const [current, setCurrent] = useState('')
-  const [revealing, setRevealing] = useState(false)
+  /** Which guess is flipping over right now: 1 for the first, 0 for none. */
+  const [revealingGuess, setRevealingGuess] = useState(0)
+  const revealing = revealingGuess > 0
   const [shaking, setShaking] = useState(false)
   /** While a message with confirmsSkip is showing, another tap on skip goes through. */
   const [message, setMessage] = useState<{ text: string; confirmsSkip?: boolean } | null>(null)
@@ -51,6 +53,7 @@ export function useWordle() {
   // iPhones only allow sound to start when a finger lifts, but keys play as it lands.
   useEffect(() => {
     if (!settings.sound) return
+    sounds.prepare()
     window.addEventListener('pointerup', sounds.wake)
     window.addEventListener('touchend', sounds.wake)
     return () => {
@@ -60,10 +63,10 @@ export function useWordle() {
   }, [settings.sound])
 
   useEffect(() => {
-    if (!revealing) return
-    const timer = setTimeout(() => setRevealing(false), REVEAL_MS)
+    if (!revealingGuess) return
+    const timer = setTimeout(() => setRevealingGuess(0), REVEAL_MS)
     return () => clearTimeout(timer)
-  }, [revealing])
+  }, [revealingGuess])
 
   useEffect(() => {
     if (!message) return
@@ -133,7 +136,7 @@ export function useWordle() {
     })
     setCurrent('')
     setMessage(null)
-    setRevealing(true)
+    setRevealingGuess(nextGuesses.length)
   }
 
   /** Handles "enter", "backspace" and single letters from either keyboard. */
@@ -143,7 +146,8 @@ export function useWordle() {
     if (status !== 'playing') {
       if (key === 'enter' && finished) newGame()
     } else if (key === 'enter') {
-      if (!revealing) submit()
+      // A fast next guess doesn't have to wait for the flip. An empty row is just a double tap.
+      if (!revealing || current.length === WORD_LENGTH) submit()
     } else if (key === 'backspace') {
       if (current) feedback(sounds.remove, 8)
       setCurrent((word) => word.slice(0, -1))
@@ -166,7 +170,7 @@ export function useWordle() {
   function setDifficulty(next: Difficulty) {
     setSave({ ...save, settings: { ...settings, difficulty: next } })
     setCurrent('')
-    setRevealing(false)
+    setRevealingGuess(0)
     setShaking(false)
     setMessage(null)
   }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { MouseEvent, PointerEvent } from 'react'
+import type { MouseEvent as ClickEvent } from 'react'
 import type { Mark } from '../lib/game'
 import { DeleteIcon } from './icons'
 
@@ -12,6 +12,7 @@ type Props = {
 const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
 const HOLD_MS = 400
 const REPEAT_MS = 90
+const MOUSE = -1
 
 /** Finds the key closest to a touch, so taps on the gaps between keys still count. */
 function closestKey(keyboard: HTMLElement, x: number, y: number) {
@@ -32,60 +33,101 @@ function closestKey(keyboard: HTMLElement, x: number, y: number) {
 }
 
 export function Keyboard({ marks, disabled, onPress }: Props) {
+  const keyboard = useRef<HTMLDivElement>(null)
   const latestPress = useRef(onPress)
-  const repeat = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const touched = useRef(false)
+  const clicksToSkip = useRef(false)
 
   useEffect(() => {
     latestPress.current = onPress
   })
-  useEffect(() => () => clearTimeout(repeat.current), [])
 
-  function stopRepeat() {
-    clearTimeout(repeat.current)
-  }
+  /**
+   * Types the moment a finger lands, with any number of fingers down. These are plain
+   * listeners because React can't cancel touches, and cancelling them is what stops the
+   * phone from pausing to check for a double tap, a scroll or a long press.
+   */
+  useEffect(() => {
+    const element = keyboard.current
+    if (!element) return
+    const held = new Map<number, HTMLElement>()
+    let repeat: ReturnType<typeof setTimeout> | undefined
 
-  /** Types the moment a finger lands. Works for several fingers at once, unlike clicks. */
-  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) return
-    const element = closestKey(event.currentTarget, event.clientX, event.clientY)
-    const key = element?.dataset.key
-    if (!element || !key) return
+    const press = (id: number, target: EventTarget | null, x: number, y: number) => {
+      const direct = target instanceof Element ? target.closest<HTMLElement>('[data-key]') : null
+      const key = direct ?? closestKey(element, x, y)
+      if (!key?.dataset.key) return
+      held.set(id, key)
+      key.dataset.pressed = ''
+      latestPress.current(key.dataset.key)
 
-    touched.current = true
-    element.dataset.pressed = ''
-    setTimeout(() => delete element.dataset.pressed, 130)
-    onPress(key)
-
-    stopRepeat()
-    if (key === 'backspace') {
-      const again = () => {
-        latestPress.current('backspace')
-        repeat.current = setTimeout(again, REPEAT_MS)
+      clearTimeout(repeat)
+      if (key.dataset.key === 'backspace') {
+        const again = () => {
+          latestPress.current('backspace')
+          repeat = setTimeout(again, REPEAT_MS)
+        }
+        repeat = setTimeout(again, HOLD_MS)
       }
-      repeat.current = setTimeout(again, HOLD_MS)
     }
-  }
 
-  /** Only for screen readers and Tab + Enter: touches were already handled above. */
-  function onClick(event: MouseEvent<HTMLDivElement>) {
-    const wasTouch = touched.current && event.detail !== 0
-    touched.current = false
-    if (wasTouch) return
+    const release = (id: number) => {
+      const key = held.get(id)
+      if (!key) return
+      held.delete(id)
+      if (key.dataset.key === 'backspace') clearTimeout(repeat)
+      // Stays lit briefly so even the quickest tap is visible.
+      setTimeout(() => {
+        if (![...held.values()].includes(key)) delete key.dataset.pressed
+      }, 70)
+    }
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.cancelable) event.preventDefault()
+      for (const touch of event.changedTouches) {
+        press(touch.identifier, touch.target, touch.clientX, touch.clientY)
+      }
+    }
+    const onTouchEnd = (event: TouchEvent) => {
+      for (const touch of event.changedTouches) release(touch.identifier)
+    }
+    const onMouseDown = (event: MouseEvent) => {
+      if (event.button !== 0) return
+      clicksToSkip.current = true
+      press(MOUSE, event.target, event.clientX, event.clientY)
+    }
+    const onMouseUp = () => release(MOUSE)
+
+    element.addEventListener('touchstart', onTouchStart, { passive: false })
+    element.addEventListener('touchend', onTouchEnd)
+    element.addEventListener('touchcancel', onTouchEnd)
+    element.addEventListener('mousedown', onMouseDown)
+    window.addEventListener('mouseup', onMouseUp)
+    return () => {
+      clearTimeout(repeat)
+      element.removeEventListener('touchstart', onTouchStart)
+      element.removeEventListener('touchend', onTouchEnd)
+      element.removeEventListener('touchcancel', onTouchEnd)
+      element.removeEventListener('mousedown', onMouseDown)
+      window.removeEventListener('mouseup', onMouseUp)
+    }
+  }, [])
+
+  /** Only for screen readers and Tab + Enter: touch and mouse were already handled above. */
+  function onClick(event: ClickEvent<HTMLDivElement>) {
+    const alreadyTyped = clicksToSkip.current && event.detail !== 0
+    clicksToSkip.current = false
+    if (alreadyTyped) return
     const key = (event.target as Element).closest<HTMLElement>('[data-key]')?.dataset.key
     if (key) onPress(key)
   }
 
   return (
     <div
+      ref={keyboard}
       className="keyboard"
       role="group"
       aria-label="Keyboard"
       inert={disabled}
-      onPointerDown={onPointerDown}
-      onPointerUp={stopRepeat}
-      onPointerCancel={stopRepeat}
-      onPointerLeave={stopRepeat}
       onClick={onClick}
       onContextMenu={(event) => event.preventDefault()}
     >

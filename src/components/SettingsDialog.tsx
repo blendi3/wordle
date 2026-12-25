@@ -24,6 +24,10 @@ export function SettingsDialog({ settings, onChange, onClose }: Props) {
           onChange={(highContrast) => onChange({ highContrast })}
         />
       </div>
+      <p className="mt-2 text-sm text-(--muted)">
+        Version from{' '}
+        {new Date(__BUILT_AT__).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+      </p>
     </Dialog>
   )
 }

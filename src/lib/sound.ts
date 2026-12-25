@@ -4,7 +4,7 @@ import type { Mark } from './game'
 let context: AudioContext | null = null
 let output: AudioNode | null = null
 
-function start() {
+function setUp() {
   if (!context) {
     context = new AudioContext()
     const volume = context.createGain()
@@ -16,9 +16,14 @@ function start() {
     volume.connect(filter).connect(context.destination)
     output = volume
   }
-  // Phones pause audio when the app goes to the background.
-  if (context.state !== 'running') void context.resume()
   return context
+}
+
+function start() {
+  const audio = setUp()
+  // Phones pause audio when the app goes to the background.
+  if (audio.state !== 'running') void audio.resume()
+  return audio
 }
 
 type Note = {
@@ -59,6 +64,14 @@ function play(notes: Note[]) {
 const MARK_PITCH: Record<Mark, number> = { absent: 220, present: 392, correct: 523.25 }
 
 export const sounds = {
+  /** Does the slow setup early, so the first key press is instant. */
+  prepare: () => {
+    try {
+      setUp()
+    } catch {
+      // No audio available.
+    }
+  },
   /** Gets audio running without playing anything. */
   wake: () => {
     try {
