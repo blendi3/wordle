@@ -15,7 +15,7 @@ import { sounds, vibrate } from '../lib/sound'
 import type { Game, Settings, Stats } from '../lib/storage'
 
 /** How long the row takes to flip. Matches the tile timings in index.css. */
-const REVEAL_MS = 1400
+const REVEAL_MS = 1000
 const MESSAGE_MS = 2000
 const SKIP_CONFIRM_MS = 3000
 
@@ -47,6 +47,17 @@ export function useWordle() {
   const finished = status !== 'playing' && !revealing
 
   useEffect(() => storeSave(save), [save])
+
+  // iPhones only allow sound to start when a finger lifts, but keys play as it lands.
+  useEffect(() => {
+    if (!settings.sound) return
+    window.addEventListener('pointerup', sounds.wake)
+    window.addEventListener('touchend', sounds.wake)
+    return () => {
+      window.removeEventListener('pointerup', sounds.wake)
+      window.removeEventListener('touchend', sounds.wake)
+    }
+  }, [settings.sound])
 
   useEffect(() => {
     if (!revealing) return

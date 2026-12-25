@@ -178,9 +178,9 @@ button:disabled {
   color: var(--on-absent);
 }
 
-/* 4 x 220ms delay + 500ms flip: keep in step with REVEAL_MS in useWordle.ts */
+/* 4 x 150ms delay + 400ms flip: keep in step with REVEAL_MS in useWordle.ts */
 .tile.flip {
-  animation: flip 500ms ease-in-out calc(var(--i) * 220ms) both;
+  animation: flip 400ms ease-in-out calc(var(--i) * 150ms) both;
 }
 
 .tile.hop {
@@ -229,6 +229,9 @@ button:disabled {
 .keyboard {
   display: grid;
   gap: 0.4rem;
+  /* Taps here never scroll or zoom, so the browser doesn't wait to find out. */
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 
 .key-row {
@@ -237,11 +240,13 @@ button:disabled {
 }
 
 .key {
+  position: relative;
   display: grid;
   flex: 1 1 0;
   place-items: center;
   min-width: 0;
-  height: clamp(2.5rem, 7.6dvh, 3.75rem);
+  height: clamp(2.6rem, 7.8dvh, 3.75rem);
+  touch-action: none;
   border-radius: 0.6rem;
   background: var(--key);
   font-size: 1.2rem;
@@ -261,8 +266,43 @@ button:disabled {
   background: var(--absent);
 }
 
-.key:active {
+.key[data-pressed] {
+  filter: brightness(1.25);
   transform: scale(0.94);
+}
+
+/* On phones the finger hides the key, so the letter pops up above it. */
+@media (pointer: coarse) {
+  .key-letter[data-pressed]::before {
+    content: attr(data-key) / '';
+    position: absolute;
+    bottom: calc(100% + 0.3rem);
+    left: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3.25rem;
+    border-radius: 0.75rem;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 1.7rem;
+    font-weight: 800;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  /* Keeps the outermost letters on the screen. */
+  .key-letter[data-key='q'][data-pressed]::before {
+    left: 0;
+    transform: none;
+  }
+
+  .key-letter[data-key='p'][data-pressed]::before {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
 }
 
 .key-wide {

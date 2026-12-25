@@ -59,6 +59,14 @@ function play(notes: Note[]) {
 const MARK_PITCH: Record<Mark, number> = { absent: 220, present: 392, correct: 523.25 }
 
 export const sounds = {
+  /** Gets audio running without playing anything. */
+  wake: () => {
+    try {
+      start()
+    } catch {
+      // No audio available.
+    }
+  },
   key: () => play([{ pitch: 340, slideTo: 240, length: 0.05, volume: 0.3 }]),
   remove: () => play([{ pitch: 230, slideTo: 170, length: 0.06, volume: 0.3 }]),
   invalid: () =>
@@ -73,7 +81,7 @@ export const sounds = {
     ]),
   /** One note per tile, timed to when each tile shows its color. */
   reveal: (marks: Mark[]) =>
-    play(marks.map((mark, i) => ({ pitch: MARK_PITCH[mark], at: 0.25 + i * 0.22, volume: 0.4 }))),
+    play(marks.map((mark, i) => ({ pitch: MARK_PITCH[mark], at: 0.2 + i * 0.15, volume: 0.4 }))),
   win: (delay: number) =>
     play(
       [523.25, 659.25, 783.99, 1046.5].map((pitch, i) => ({
